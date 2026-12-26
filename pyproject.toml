@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pakistan-utils"
+version = "0.1.0"
+description = "Dependency-free Python validators and formatters for Pakistan: CNIC, mobile numbers with network detection, IBAN, postal codes, vehicle plates, and PKR lakh/crore currency formatting."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Farhan Zafar" }]
+keywords = ["pakistan", "cnic", "iban", "validation", "fintech", "pkr"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Software Development :: Libraries",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["pakistan_utils"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
