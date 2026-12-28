@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pakistan Utils — Live Demo</title>
+<meta name="description" content="Interactive demo of the Pakistan Utils Python library: CNIC, mobile/network, IBAN, postal code and vehicle plate validation, plus PKR lakh/crore formatting.">
+<style>
+  :root { color-scheme: light dark; --accent:#15803d; --border:#94a3b855; --muted:#64748b; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin:0; padding:24px 16px 48px; line-height:1.55; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 1.7rem; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { border:1px solid var(--border); border-radius:14px; padding:18px; margin-bottom:16px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:560px){ .grid{ grid-template-columns:1fr; } }
+  label { font-weight:600; display:block; margin-bottom:6px; font-size:.95rem; }
+  label span { font-weight:400; color:var(--muted); font-size:.85rem; display:block; }
+  input { width:100%; font:inherit; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:transparent; color:inherit; }
+  #run { font:inherit; font-weight:600; padding:11px 22px; border:0; border-radius:10px; background:var(--accent); color:#fff; cursor:pointer; width:100%; margin-top:16px; }
+  #run:disabled { opacity:.55; cursor:wait; }
+  .result { border-bottom:1px solid var(--border); padding:10px 2px; }
+  .result:last-child { border-bottom:0; }
+  .result h3 { margin:0 0 4px; font-size:1rem; }
+  .badge { display:inline-block; padding:1px 10px; border-radius:999px; font-size:.82rem; font-weight:700; color:#fff; vertical-align:middle; }
+  .ok { background:#15803d; } .bad { background:#dc2626; }
+  .detail { font-family:ui-monospace, monospace; font-size:.88rem; word-break:break-word; }
+  pre { overflow-x:auto; padding:14px; border:1px solid var(--border); border-radius:10px; font-size:.82rem; }
+  .error { color:#dc2626; font-weight:600; }
+  footer { color:var(--muted); font-size:.9rem; }
+  a { color:var(--accent); }
+  code { font-family:ui-monospace, monospace; font-size:.88em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pakistan Utils</h1>
+  <p class="sub">Validators and formatters for building apps for Pakistan. This demo runs the real,
+  dependency-free Python library on the server. All checks are <strong>structural validation only</strong>
+  (format and checksum) — not official verification that a number was issued. Example values below are fake.</p>
+
+  <section class="card">
+    <div class="grid">
+      <div><label for="cnic">CNIC <span>fake example: 35202-1234567-1</span></label>
+        <input id="cnic" value="35202-1234567-1" autocomplete="off"></div>
+      <div><label for="mobile">Mobile number <span>fake example: 0300-1234567</span></label>
+        <input id="mobile" value="0300-1234567" autocomplete="off"></div>
+      <div><label for="iban">Pakistani IBAN <span>documented test example</span></label>
+        <input id="iban" value="PK36SCBL0000001123456702" autocomplete="off"></div>
+      <div><label for="postal">Postal code <span>example: 54000 (Lahore GPO)</span></label>
+        <input id="postal" value="54000" autocomplete="off"></div>
+      <div><label for="plate">Vehicle plate <span>fake example: LEA-1234</span></label>
+        <input id="plate" value="lea1234" autocomplete="off"></div>
+      <div><label for="amount">PKR amount <span>lakh/crore grouping + words</span></label>
+        <input id="amount" value="12345678" inputmode="numeric" autocomplete="off"></div>
+    </div>
+    <button id="run" type="button">Validate &amp; format</button>
+  </section>
+
+  <section class="card" id="results" hidden>
+    <h2 style="margin-top:0;font-size:1.15rem">Library output</h2>
+    <div id="rows"></div>
+    <h3 style="font-size:1rem">Raw API response</h3>
+    <pre id="raw"></pre>
+  </section>
+  <p class="error" id="error" hidden></p>
+
+  <footer>
+    <p>API: <code>POST /api/validate</code> with any of
+    <code>{"cnic", "mobile", "iban", "postal", "plate", "amount"}</code>, or the same as
+    <code>GET</code> query parameters. Mobile network is the network the number was originally
+    issued on; portability (MNP) means the current network may differ.</p>
+    <p>Source: <a href="https://github.com/mfarhan077/pakistan-utils">github.com/mfarhan077/pakistan-utils</a>
+    · Built by Farhan Zafar · MIT License</p>
+  </footer>
+</main>
+<script>
+  const FIELDS = ["cnic", "mobile", "iban", "postal", "plate", "amount"];
+  const TITLES = {cnic:"CNIC", mobile:"Mobile number", iban:"IBAN", postal:"Postal code", plate:"Vehicle plate", amount:"PKR amount"};
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  async function run() {
+    const payload = {};
+    for (const f of FIELDS) { const v = $(f).value.trim(); if (v) payload[f] = v; }
+    $("error").hidden = true;
+    if (!Object.keys(payload).length) { $("error").textContent = "Fill at least one field."; $("error").hidden = false; return; }
+    $("run").disabled = true; $("run").textContent = "Validating…";
+    try {
+      const res = await fetch("/api/validate", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+      $("rows").innerHTML = FIELDS.filter(f => data.results[f]).map(f => {
+        const r = data.results[f];
+        const details = Object.entries(r)
+          .filter(([k]) => k !== "input" && k !== "valid")
+          .map(([k, v]) => esc(k) + ": " + esc(v)).join("<br>");
+        return '<div class="result"><h3>' + esc(TITLES[f]) + ' <span class="badge ' +
+          (r.valid ? "ok" : "bad") + '">' + (r.valid ? "Valid format" : "Invalid") + "</span></h3>" +
+          '<div class="detail">input: ' + esc(r.input) + (details ? "<br>" + details : "") + "</div></div>";
+      }).join("");
+      $("raw").textContent = JSON.stringify(data, null, 2);
+      $("results").hidden = false;
+    } catch (err) {
+      $("error").textContent = "Could not validate: " + err.message;
+      $("error").hidden = false;
+    } finally {
+      $("run").disabled = false; $("run").textContent = "Validate & format";
+    }
+  }
+  $("run").onclick = run;
+  run();
+</script>
+</body>
+</html>

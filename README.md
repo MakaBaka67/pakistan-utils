@@ -8,6 +8,13 @@
 
 Every Pakistani fintech, e-commerce, clinic, or government-facing app re-implements the same checks: Is this CNIC valid? Which network is this number? Is this IBAN's checksum right? How do I print 150000 as `1,50,000`? This library does it once, correctly, with tests.
 
+## Live demo
+
+Try it in the browser — the demo runs this exact library code on the server:
+**[pakistan-utils.vercel.app](https://pakistan-utils.vercel.app)**
+(`POST /api/validate` with any of `cnic`, `mobile`, `iban`, `postal`, `plate`, `amount`).
+Source in [`web-demo/`](web-demo/). All checks are structural validation only, not official verification.
+
 ## Install
 
 ```bash
